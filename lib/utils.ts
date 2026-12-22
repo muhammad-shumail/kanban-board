@@ -7,7 +7,7 @@ export function cn(...inputs: ClassValue[]) {
 
 // Helper function to get the correct base path for API calls
 export function getBasePath() {
-  return process.env.NODE_ENV === "production" ? "/kanban-board" : ""
+  return "/kanban-board" // must match basePath in next.config.js
 }
 
 // Helper function for API URLs

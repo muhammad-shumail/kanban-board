@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { updateTask, deleteTask } from "@/lib/db"
+import { updateTask, deleteTask, type Task } from "@/lib/db"
+import { isTaskPriority, isTaskStatus } from "@/lib/task-fields"
 
 export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
   try {
@@ -11,12 +12,22 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
     const body = await request.json()
     console.log("API: Updating task", id, "with data:", body)
 
+    if (body.title !== undefined && (!String(body.title).trim() || String(body.title).length > 255)) {
+      return NextResponse.json({ error: "Title must be 1 to 255 characters" }, { status: 400 })
+    }
+    if (body.status !== undefined && !isTaskStatus(body.status)) {
+      return NextResponse.json({ error: "Invalid status" }, { status: 400 })
+    }
+    if (body.priority !== undefined && !isTaskPriority(body.priority)) {
+      return NextResponse.json({ error: "Invalid priority" }, { status: 400 })
+    }
+
     // Clean the data to ensure JSON serialization
-    const cleanUpdates = {
+    const cleanUpdates: Partial<Task> = {
       ...(body.title !== undefined && { title: String(body.title) }),
       ...(body.description !== undefined && { description: body.description ? String(body.description) : null }),
-      ...(body.status !== undefined && { status: String(body.status) }),
-      ...(body.priority !== undefined && { priority: String(body.priority) }),
+      ...(body.status !== undefined && { status: body.status }),
+      ...(body.priority !== undefined && { priority: body.priority }),
       ...(body.assignee !== undefined && { assignee: body.assignee ? String(body.assignee) : null }),
       ...(body.due_date !== undefined && { due_date: body.due_date ? String(body.due_date) : null }),
     }

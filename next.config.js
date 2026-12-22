@@ -3,12 +3,6 @@ const nextConfig = {
   basePath: "/kanban-board",
   assetPrefix: "/kanban-board",
   trailingSlash: true,
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   images: {
     unoptimized: true,
   },

@@ -230,7 +230,7 @@ export function TaskForm({ task, isOpen, onClose, onSubmit, submitting = false }
               value={formData.due_date}
               onChange={(e) => setFormData({ ...formData, due_date: e.target.value })}
               disabled={submitting}
-              min={new Date().toISOString().split("T")[0]} // Prevent past dates
+              min={isEditing ? undefined : new Date().toISOString().split("T")[0]} // New tasks cannot start overdue
             />
           </div>
 
