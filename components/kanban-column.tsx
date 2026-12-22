@@ -135,7 +135,7 @@ export function KanbanColumn({
             <div className="text-center text-muted-foreground text-sm py-12">
               <div className="mb-2">No tasks yet</div>
               <p className="text-xs">
-                Drag tasks here or click <strong>"Add task"</strong> above
+                Drag tasks here or click <strong>&quot;Add task&quot;</strong> above
               </p>
             </div>
           )}

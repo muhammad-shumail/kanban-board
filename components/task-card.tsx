@@ -120,7 +120,9 @@ export function TaskCard({ task, index, onEdit, onDelete, onReorder, onMoveToCol
     >
       {/* Drag handle for reordering */}
       <div
-        ref={dragReorder}
+        ref={(node) => {
+          dragReorder(node)
+        }}
         className="absolute left-2 top-1/2 transform -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 cursor-grab active:cursor-grabbing z-10"
         title="Drag to reorder within column"
       >
@@ -130,7 +132,9 @@ export function TaskCard({ task, index, onEdit, onDelete, onReorder, onMoveToCol
       </div>
 
       {/* Main card content - drag for column movement */}
-      <div ref={dragColumn} className="w-full">
+      <div ref={(node) => {
+          dragColumn(node)
+        }} className="w-full">
         <CardHeader className="pb-2 pl-8">
           <div className="flex items-start justify-between">
             <h3 className="font-semibold text-sm leading-tight flex-1 pr-2">{task.title}</h3>

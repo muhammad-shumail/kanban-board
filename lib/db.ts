@@ -1,4 +1,4 @@
-import { neon } from "@neondatabase/serverless"
+import { neon, type NeonQueryFunction } from "@neondatabase/serverless"
 
 // Try multiple possible database URL environment variables
 const getDatabaseUrl = () => {
@@ -23,7 +23,13 @@ const getDatabaseUrl = () => {
   throw new Error("No database URL found in environment variables")
 }
 
-const sql = neon(getDatabaseUrl())
+// Connect on first query, so `next build` works without a database URL
+let client: NeonQueryFunction<false, false> | undefined
+
+function sql(strings: TemplateStringsArray, ...values: unknown[]) {
+  client ??= neon(getDatabaseUrl())
+  return client(strings, ...values)
+}
 
 export interface Task {
   id: number
@@ -63,14 +69,18 @@ export async function getTasks(status?: string, limit = 50, offset = 0): Promise
     let result
     if (status) {
       result = await sql`
-        SELECT * FROM tasks 
+        SELECT id, title, description, status, priority, assignee, due_date::text AS due_date,
+          board_id, user_id, position, created_at, updated_at
+        FROM tasks 
         WHERE status = ${status} 
         ORDER BY position ASC, created_at DESC 
         LIMIT ${limit} OFFSET ${offset}
       `
     } else {
       result = await sql`
-        SELECT * FROM tasks 
+        SELECT id, title, description, status, priority, assignee, due_date::text AS due_date,
+          board_id, user_id, position, created_at, updated_at
+        FROM tasks 
         ORDER BY 
           CASE status 
             WHEN 'todo' THEN 1 
@@ -84,7 +94,7 @@ export async function getTasks(status?: string, limit = 50, offset = 0): Promise
     }
 
     console.log("DB: Query executed successfully, returned", result.length, "tasks")
-    return result
+    return result as Task[]
   } catch (error) {
     console.error("DB: Error in getTasks:", error)
     throw new Error(`Database query failed: ${error instanceof Error ? error.message : "Unknown error"}`)
@@ -102,11 +112,12 @@ export async function createTask(task: Omit<Task, "id" | "created_at" | "updated
     const result = await sql`
       INSERT INTO tasks (title, description, status, priority, assignee, due_date, board_id, user_id, position)
       VALUES (${task.title}, ${task.description}, ${task.status}, ${task.priority}, ${task.assignee}, ${task.due_date}, ${task.board_id}, ${task.user_id}, ${position})
-      RETURNING *
+      RETURNING id, title, description, status, priority, assignee, due_date::text AS due_date,
+          board_id, user_id, position, created_at, updated_at
     `
 
     console.log("DB: Task created successfully")
-    return result
+    return result as Task[]
   } catch (error) {
     console.error("DB: Error creating task:", error)
     throw new Error(`Failed to create task: ${error instanceof Error ? error.message : "Unknown error"}`)
@@ -126,29 +137,32 @@ export async function updateTask(id: number, updates: Partial<Task>): Promise<Ta
         UPDATE tasks 
         SET status = ${updates.status}, position = ${position}, updated_at = CURRENT_TIMESTAMP
         WHERE id = ${id}
-        RETURNING *
+        RETURNING id, title, description, status, priority, assignee, due_date::text AS due_date,
+          board_id, user_id, position, created_at, updated_at
       `
       console.log("DB: Status updated successfully")
-      return result
+      return result as Task[]
     }
 
-    // Full task update - use simple approach with COALESCE
+    // Full task update. Nullable fields are written whenever they are present
+    // in the request, so sending null clears them.
     const result = await sql`
       UPDATE tasks 
       SET 
-        title = COALESCE(${updates.title || null}, title),
-        description = COALESCE(${updates.description || null}, description),
-        status = COALESCE(${updates.status || null}, status),
-        priority = COALESCE(${updates.priority || null}, priority),
-        assignee = COALESCE(${updates.assignee || null}, assignee),
-        due_date = COALESCE(${updates.due_date || null}, due_date),
+        title = COALESCE(${updates.title ?? null}, title),
+        description = CASE WHEN ${"description" in updates}::boolean THEN ${updates.description ?? null} ELSE description END,
+        status = COALESCE(${updates.status ?? null}, status),
+        priority = COALESCE(${updates.priority ?? null}, priority),
+        assignee = CASE WHEN ${"assignee" in updates}::boolean THEN ${updates.assignee ?? null} ELSE assignee END,
+        due_date = CASE WHEN ${"due_date" in updates}::boolean THEN ${updates.due_date ?? null}::date ELSE due_date END,
         updated_at = CURRENT_TIMESTAMP
       WHERE id = ${id}
-      RETURNING *
+      RETURNING id, title, description, status, priority, assignee, due_date::text AS due_date,
+          board_id, user_id, position, created_at, updated_at
     `
 
     console.log("DB: Task updated successfully")
-    return result
+    return result as Task[]
   } catch (error) {
     console.error("DB: Error updating task:", error)
     throw new Error(`Failed to update task: ${error instanceof Error ? error.message : "Unknown error"}`)
@@ -172,9 +186,10 @@ export async function updateTaskStatus(id: number, status: string, position: num
       UPDATE tasks 
       SET status = ${status}, position = ${position}, updated_at = CURRENT_TIMESTAMP
       WHERE id = ${id}
-      RETURNING *
+      RETURNING id, title, description, status, priority, assignee, due_date::text AS due_date,
+          board_id, user_id, position, created_at, updated_at
     `
-    return result
+    return result as Task[]
   } catch (error) {
     console.error("DB: Error updating task status:", error)
     throw new Error(`Failed to update task status: ${error instanceof Error ? error.message : "Unknown error"}`)

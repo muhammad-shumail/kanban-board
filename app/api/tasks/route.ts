@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getTasks, createTask } from "@/lib/db"
+import { isTaskPriority, isTaskStatus } from "@/lib/task-fields"
 
 export async function GET(request: NextRequest) {
   try {
@@ -41,6 +42,13 @@ export async function POST(request: NextRequest) {
 
     if (!title || title.trim() === "") {
       return NextResponse.json({ error: "Title is required" }, { status: 400 })
+    }
+
+    if (title.length > 255) {
+      return NextResponse.json({ error: "Title must be 1 to 255 characters" }, { status: 400 })
+    }
+    if (!isTaskStatus(status) || !isTaskPriority(priority)) {
+      return NextResponse.json({ error: "Invalid status or priority" }, { status: 400 })
     }
 
     const taskData = {
