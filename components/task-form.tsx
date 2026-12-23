@@ -46,7 +46,6 @@ export function TaskForm({ task, isOpen, onClose, onSubmit, submitting = false }
   useEffect(() => {
     if (isOpen) {
       if (task) {
-        console.log("TaskForm: Loading task for editing:", task)
         setFormData({
           title: task.title || "",
           description: task.description || "",
@@ -56,7 +55,6 @@ export function TaskForm({ task, isOpen, onClose, onSubmit, submitting = false }
           status: task.status || "todo",
         })
       } else {
-        console.log("TaskForm: Resetting form for new task")
         resetForm()
       }
       setFormErrors({})
@@ -96,7 +94,6 @@ export function TaskForm({ task, isOpen, onClose, onSubmit, submitting = false }
       status: formData.status,
     }
 
-    console.log("TaskForm: Submitting clean data:", cleanData)
     onSubmit(cleanData)
   }
 

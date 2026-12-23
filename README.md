@@ -5,18 +5,18 @@ A drag-and-drop task board built with Next.js, TypeScript and Postgres.
 ## Features
 
 - Three columns: To Do, In Progress, Done
-- Drag cards between columns, or reorder them within a column
+- Drag cards between columns, or reorder them within a column (mouse; on touch screens change the column from the edit form)
 - Create, edit and delete tasks with priority, assignee and due date
 - REST API with input validation
 - Database health check endpoint
 
 ## Stack
 
-Next.js 15 (App Router) · React 18 · TypeScript · Tailwind CSS · shadcn/ui · react-dnd · Neon serverless Postgres
+Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS · shadcn/ui · react-dnd · Neon serverless Postgres
 
 ## Run locally
 
-You need Node.js 18.17+, pnpm and a [Neon](https://neon.tech) Postgres database.
+You need Node.js 18.18+, pnpm and a [Neon](https://neon.tech) Postgres database.
 
 1. Install dependencies: `pnpm install`
 2. Create `.env.local` with `DATABASE_URL=<your Neon connection string>`
@@ -40,6 +40,7 @@ This is a demo: the API has no authentication.
 ## Checks
 
 ```bash
+pnpm test
 pnpm lint
 pnpm build
 ```

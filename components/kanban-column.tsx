@@ -51,7 +51,7 @@ export function KanbanColumn({
     collect: (monitor) => ({
       isOverColumn: monitor.isOver(),
     }),
-  }))
+  }), [status])
 
   // Drop zone for reordering - triggers API call when drop ends
   const [, dropReorder] = useDrop(() => ({
@@ -62,7 +62,7 @@ export function KanbanColumn({
         onTaskReorderEnd(status)
       }
     },
-  }))
+  }), [status, onTaskReorderEnd])
 
   // Handle reordering within the same column (LOCAL ONLY)
   const handleReorder = useCallback(
@@ -128,6 +128,7 @@ export function KanbanColumn({
               onEdit={onEdit}
               onDelete={onDelete}
               onReorder={handleReorder}
+              onReorderEnd={onTaskReorderEnd}
               onMoveToColumn={onTaskMove}
             />
           ))}

@@ -10,15 +10,8 @@ const getDatabaseUrl = () => {
     process.env.POSTGRES_URL_NON_POOLING,
   ]
 
-  for (const url of possibleUrls) {
-    if (url) {
-      console.log(
-        "Using database URL from:",
-        url.includes("DATABASE_URL") ? "DATABASE_URL" : url.includes("POSTGRES_URL") ? "POSTGRES_URL" : "other env var",
-      )
-      return url
-    }
-  }
+  const url = possibleUrls.find(Boolean)
+  if (url) return url
 
   throw new Error("No database URL found in environment variables")
 }
@@ -29,6 +22,10 @@ let client: NeonQueryFunction<false, false> | undefined
 function sql(strings: TemplateStringsArray, ...values: unknown[]) {
   client ??= neon(getDatabaseUrl())
   return client(strings, ...values)
+}
+
+export async function checkDatabase(): Promise<void> {
+  await sql`SELECT 1`
 }
 
 export interface Task {
@@ -64,7 +61,6 @@ async function getNextPosition(status: string): Promise<number> {
 
 export async function getTasks(status?: string, limit = 50, offset = 0): Promise<Task[]> {
   try {
-    console.log("DB: Fetching tasks with status:", status)
 
     let result
     if (status) {
@@ -93,7 +89,6 @@ export async function getTasks(status?: string, limit = 50, offset = 0): Promise
       `
     }
 
-    console.log("DB: Query executed successfully, returned", result.length, "tasks")
     return result as Task[]
   } catch (error) {
     console.error("DB: Error in getTasks:", error)
@@ -103,11 +98,9 @@ export async function getTasks(status?: string, limit = 50, offset = 0): Promise
 
 export async function createTask(task: Omit<Task, "id" | "created_at" | "updated_at">): Promise<Task[]> {
   try {
-    console.log("DB: Creating task:", task)
 
     // Get the next position for this status
     const position = await getNextPosition(task.status)
-    console.log("DB: Using position:", position)
 
     const result = await sql`
       INSERT INTO tasks (title, description, status, priority, assignee, due_date, board_id, user_id, position)
@@ -116,7 +109,6 @@ export async function createTask(task: Omit<Task, "id" | "created_at" | "updated
           board_id, user_id, position, created_at, updated_at
     `
 
-    console.log("DB: Task created successfully")
     return result as Task[]
   } catch (error) {
     console.error("DB: Error creating task:", error)
@@ -126,7 +118,6 @@ export async function createTask(task: Omit<Task, "id" | "created_at" | "updated
 
 export async function updateTask(id: number, updates: Partial<Task>): Promise<Task[]> {
   try {
-    console.log("DB: Updating task", id, "with:", updates)
 
     // Simple status update (most common case for drag & drop)
     if (updates.status && Object.keys(updates).length === 1) {
@@ -140,7 +131,6 @@ export async function updateTask(id: number, updates: Partial<Task>): Promise<Ta
         RETURNING id, title, description, status, priority, assignee, due_date::text AS due_date,
           board_id, user_id, position, created_at, updated_at
       `
-      console.log("DB: Status updated successfully")
       return result as Task[]
     }
 
@@ -161,7 +151,6 @@ export async function updateTask(id: number, updates: Partial<Task>): Promise<Ta
           board_id, user_id, position, created_at, updated_at
     `
 
-    console.log("DB: Task updated successfully")
     return result as Task[]
   } catch (error) {
     console.error("DB: Error updating task:", error)
@@ -171,9 +160,7 @@ export async function updateTask(id: number, updates: Partial<Task>): Promise<Ta
 
 export async function deleteTask(id: number): Promise<void> {
   try {
-    console.log("DB: Deleting task", id)
     await sql`DELETE FROM tasks WHERE id = ${id}`
-    console.log("DB: Task deleted successfully")
   } catch (error) {
     console.error("DB: Error deleting task:", error)
     throw new Error(`Failed to delete task: ${error instanceof Error ? error.message : "Unknown error"}`)
@@ -199,7 +186,6 @@ export async function updateTaskStatus(id: number, status: string, position: num
 // New function to reorder tasks within the same column
 export async function reorderTasks(taskUpdates: { id: number; position: number }[]): Promise<void> {
   try {
-    console.log("DB: Reordering tasks:", taskUpdates)
 
     // Use a transaction to update all positions atomically
     for (const update of taskUpdates) {
@@ -210,7 +196,6 @@ export async function reorderTasks(taskUpdates: { id: number; position: number }
       `
     }
 
-    console.log("DB: Tasks reordered successfully")
   } catch (error) {
     console.error("DB: Error reordering tasks:", error)
     throw new Error(`Failed to reorder tasks: ${error instanceof Error ? error.message : "Unknown error"}`)

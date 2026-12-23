@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Calendar, User, AlertCircle, MoreHorizontal, Edit, Trash2, GripVertical } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useDrag, useDrop } from "react-dnd"
-import { format } from "date-fns"
+import { format, isBefore, parseISO, startOfDay } from "date-fns"
 import { useRef } from "react"
 
 interface TaskCardProps {
@@ -16,6 +16,7 @@ interface TaskCardProps {
   onEdit: (task: Task) => void
   onDelete: (id: number) => void
   onReorder: (dragIndex: number, hoverIndex: number) => void
+  onReorderEnd: (status: string) => void
   onMoveToColumn: (taskId: number, newStatus: string) => void
 }
 
@@ -33,7 +34,7 @@ const priorityIcons = {
   urgent: "🔴",
 }
 
-export function TaskCard({ task, index, onEdit, onDelete, onReorder, onMoveToColumn }: TaskCardProps) {
+export function TaskCard({ task, index, onEdit, onDelete, onReorder, onReorderEnd, onMoveToColumn }: TaskCardProps) {
   const ref = useRef<HTMLDivElement>(null)
 
   // Drag for moving between columns
@@ -49,7 +50,7 @@ export function TaskCard({ task, index, onEdit, onDelete, onReorder, onMoveToCol
         onMoveToColumn(task.id, dropResult.status)
       }
     },
-  }))
+  }), [task.id, task.status, onMoveToColumn])
 
   // Drag and drop for reordering within the same column
   const [{ isDraggingReorder }, dragReorder] = useDrag(() => ({
@@ -58,7 +59,9 @@ export function TaskCard({ task, index, onEdit, onDelete, onReorder, onMoveToCol
     collect: (monitor) => ({
       isDraggingReorder: monitor.isDragging(),
     }),
-  }))
+    // Save even when the card is released outside a column
+    end: () => onReorderEnd(task.status),
+  }), [index, task.id, task.status, onReorderEnd])
 
   const [{ isOver, canDrop }, drop] = useDrop(() => ({
     accept: "task-reorder",
@@ -101,12 +104,12 @@ export function TaskCard({ task, index, onEdit, onDelete, onReorder, onMoveToCol
       isOver: monitor.isOver(),
       canDrop: monitor.canDrop(),
     }),
-  }))
+  }), [index, task.status, onReorder])
 
   // Combine refs
   drop(ref)
 
-  const isOverdue = task.due_date && new Date(task.due_date) < new Date()
+  const isOverdue = task.due_date && isBefore(parseISO(task.due_date), startOfDay(new Date()))
   const isDragging = isDraggingColumn || isDraggingReorder
 
   return (
@@ -123,7 +126,7 @@ export function TaskCard({ task, index, onEdit, onDelete, onReorder, onMoveToCol
         ref={(node) => {
           dragReorder(node)
         }}
-        className="absolute left-2 top-1/2 transform -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 cursor-grab active:cursor-grabbing z-10"
+        className="absolute left-2 top-1/2 transform -translate-y-1/2 [@media(hover:hover)]:opacity-0 group-hover:!opacity-100 transition-opacity duration-200 cursor-grab active:cursor-grabbing z-10"
         title="Drag to reorder within column"
       >
         <div className="bg-white rounded p-1 shadow-md border">
@@ -143,7 +146,7 @@ export function TaskCard({ task, index, onEdit, onDelete, onReorder, onMoveToCol
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                  className="h-6 w-6 p-0 [@media(hover:hover)]:opacity-0 group-hover:!opacity-100 transition-opacity"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <MoreHorizontal className="h-3 w-3" />
@@ -186,7 +189,7 @@ export function TaskCard({ task, index, onEdit, onDelete, onReorder, onMoveToCol
               <div className={`flex items-center gap-1 ${isOverdue ? "text-red-600" : ""}`}>
                 {isOverdue && <AlertCircle className="h-3 w-3" />}
                 <Calendar className="h-3 w-3" />
-                <span>{format(new Date(task.due_date), "MMM d")}</span>
+                <span>{format(parseISO(task.due_date), "MMM d")}</span>
               </div>
             )}
           </div>

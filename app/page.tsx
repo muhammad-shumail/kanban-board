@@ -31,12 +31,15 @@ export default function KanbanBoard() {
 
   const { toast } = useToast()
 
+  // Drag callbacks outlive a render, so they read the latest tasks from here
+  const tasksRef = useRef<Task[]>(tasks)
+  tasksRef.current = tasks
+
   const checkHealth = async () => {
     try {
       const response = await fetch(getApiUrl("/health"))
       const health = await response.json()
       setHealthStatus(health)
-      console.log("Health check:", health)
     } catch (error) {
       console.error("Health check failed:", error)
     }
@@ -45,7 +48,6 @@ export default function KanbanBoard() {
   const fetchTasks = async () => {
     try {
       setError(null)
-      console.log("Frontend: Starting to fetch tasks...")
 
       const response = await fetch(getApiUrl("/tasks"), {
         method: "GET",
@@ -55,7 +57,6 @@ export default function KanbanBoard() {
         cache: "no-store",
       })
 
-      console.log("Frontend: Response status:", response.status)
 
       if (!response.ok) {
         let errorMessage = `HTTP ${response.status}: ${response.statusText}`
@@ -76,7 +77,6 @@ export default function KanbanBoard() {
       }
 
       const data = await response.json()
-      console.log("Frontend: Successfully fetched", data.length, "tasks")
       setTasks(data)
     } catch (error) {
       console.error("Frontend: Error fetching tasks:", error)
@@ -98,9 +98,8 @@ export default function KanbanBoard() {
   }, [])
 
   const handleTaskMove = async (taskId: number, newStatus: string) => {
-    console.log("Frontend: Moving task", taskId, "to", newStatus)
 
-    const taskBeingMoved = tasks.find((task) => task.id === taskId)
+    const taskBeingMoved = tasksRef.current.find((task) => task.id === taskId)
     const statusNames = {
       todo: "To Do",
       "in-progress": "In Progress",
@@ -108,7 +107,7 @@ export default function KanbanBoard() {
     }
 
     // Optimistic update
-    const originalTasks = [...tasks]
+    const originalTasks = [...tasksRef.current]
     setTasks((prev) => prev.map((task) => (task.id === taskId ? { ...task, status: newStatus as any } : task)))
 
     try {
@@ -130,7 +129,6 @@ export default function KanbanBoard() {
       }
 
       const updatedTask = await response.json()
-      console.log("Frontend: Task moved successfully:", updatedTask)
 
       setTasks((prev) => prev.map((task) => (task.id === taskId ? updatedTask : task)))
 
@@ -151,7 +149,6 @@ export default function KanbanBoard() {
 
   // LOCAL reordering only - no API calls during drag
   const handleTaskReorder = useCallback((status: string, dragIndex: number, hoverIndex: number) => {
-    console.log("Frontend: LOCAL reorder in", status, "from", dragIndex, "to", hoverIndex)
 
     setTasks((prevTasks) => {
       const statusTasks = prevTasks.filter((task) => task.status === status)
@@ -191,14 +188,11 @@ export default function KanbanBoard() {
 
       // Debounce the API call by 300ms
       reorderTimeouts.current[status] = setTimeout(async () => {
-        if (isReordering) return
-
-        console.log("Frontend: API reorder for status:", status)
         setIsReordering(true)
 
         try {
           // Get current tasks for this status
-          const statusTasks = tasks.filter((task) => task.status === status)
+          const statusTasks = tasksRef.current.filter((task) => task.status === status)
 
           // Prepare the position updates for the backend
           const taskUpdates = statusTasks.map((task, index) => ({
@@ -206,7 +200,6 @@ export default function KanbanBoard() {
             position: index + 1,
           }))
 
-          console.log("Frontend: Sending reorder API call:", taskUpdates)
 
           const response = await fetch(getApiUrl("/tasks/reorder"), {
             method: "PUT",
@@ -225,7 +218,6 @@ export default function KanbanBoard() {
             throw new Error(errorMessage)
           }
 
-          console.log("Frontend: Tasks reordered successfully")
 
           toast({
             title: "📋 Tasks Reordered",
@@ -247,7 +239,7 @@ export default function KanbanBoard() {
         }
       }, 300) // 300ms debounce
     },
-    [tasks, toast, isReordering],
+    [toast],
   )
 
   // Cleanup timeouts on unmount
@@ -259,7 +251,6 @@ export default function KanbanBoard() {
 
   const handleTaskSubmit = async (taskData: any) => {
     setSubmitting(true)
-    console.log("Frontend: Submitting task:", taskData)
 
     try {
       if (editingTask) {
@@ -275,7 +266,6 @@ export default function KanbanBoard() {
         }
 
         const updatedTask = await response.json()
-        console.log("Frontend: Task updated:", updatedTask)
         setTasks((prev) => prev.map((task) => (task.id === editingTask.id ? updatedTask : task)))
 
         setIsFormOpen(false)
@@ -299,7 +289,6 @@ export default function KanbanBoard() {
         }
 
         const newTask = await response.json()
-        console.log("Frontend: Task created:", newTask)
         setTasks((prev) => [...prev, newTask])
 
         setIsFormOpen(false)
@@ -324,7 +313,6 @@ export default function KanbanBoard() {
   }
 
   const handleTaskDelete = async (taskId: number) => {
-    console.log("Frontend: Deleting task", taskId)
 
     const taskBeingDeleted = tasks.find((task) => task.id === taskId)
     const originalTasks = [...tasks]
@@ -340,7 +328,6 @@ export default function KanbanBoard() {
         throw new Error(errorData.error || "Failed to delete task")
       }
 
-      console.log("Frontend: Task deleted successfully")
       toast({
         title: "🗑️ Task Deleted",
         description: `"${taskBeingDeleted?.title || "Task"}" has been deleted successfully`,
@@ -357,13 +344,11 @@ export default function KanbanBoard() {
   }
 
   const handleEdit = (task: Task) => {
-    console.log("Frontend: Editing task:", task)
     setEditingTask(task)
     setIsFormOpen(true)
   }
 
   const handleAddTask = (status: string) => {
-    console.log("Frontend: Adding new task with status:", status)
     setNewTaskStatus(status)
     setEditingTask(null)
     setIsFormOpen(true)
@@ -391,7 +376,7 @@ export default function KanbanBoard() {
     <DndProvider backend={HTML5Backend}>
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-6">
         <div className="max-w-7xl mx-auto">
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex flex-col gap-4 mb-6 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <div className="flex items-center gap-4 mb-2">
                 <Link
@@ -404,7 +389,7 @@ export default function KanbanBoard() {
               </div>
               <h1 className="text-3xl font-bold text-gray-900">Kanban Board</h1>
               <p className="text-gray-600 mt-1">Manage your tasks efficiently with drag & drop</p>
-              <div className="text-sm text-gray-500 mt-1 flex items-center gap-4">
+              <div className="text-sm text-gray-500 mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
                 <span>
                   Total tasks: {tasks.length} | To-Do: {todoTasks.length} | In Progress: {inProgressTasks.length} |
                   Done: {doneTasks.length}
@@ -425,7 +410,7 @@ export default function KanbanBoard() {
                 )}
               </div>
             </div>
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-3">
               <Button variant="outline" onClick={checkHealth} size="sm">
                 <Activity className="h-4 w-4 mr-2" />
                 Health Check
@@ -447,6 +432,7 @@ export default function KanbanBoard() {
             <AlertDescription className="text-blue-800">
               <strong>How to use:</strong> Hover over tasks to see the grip handle (⋮⋮) for reordering within columns,
               or drag the entire card to move between columns. Changes are saved automatically when you finish dragging.
+              On a phone or tablet, use a task&apos;s ⋯ menu to edit it and change its column.
             </AlertDescription>
           </Alert>
 
