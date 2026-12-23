@@ -12,7 +12,7 @@ A drag-and-drop task board built with Next.js, TypeScript and Postgres.
 
 ## Stack
 
-Next.js 14 (App Router) · React 18 · TypeScript · Tailwind CSS · shadcn/ui · react-dnd · Neon serverless Postgres
+Next.js 15 (App Router) · React 18 · TypeScript · Tailwind CSS · shadcn/ui · react-dnd · Neon serverless Postgres
 
 ## Run locally
 
