@@ -1,6 +1,6 @@
 "use client"
 
-import type { Task } from "@/lib/db"
+import type { Task, TaskStatus } from "@/lib/board"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -16,8 +16,7 @@ interface TaskCardProps {
   onEdit: (task: Task) => void
   onDelete: (id: number) => void
   onReorder: (dragIndex: number, hoverIndex: number) => void
-  onReorderEnd: (status: string) => void
-  onMoveToColumn: (taskId: number, newStatus: string) => void
+  onMoveToColumn: (taskId: number, newStatus: TaskStatus) => void
 }
 
 const priorityColors = {
@@ -34,7 +33,7 @@ const priorityIcons = {
   urgent: "🔴",
 }
 
-export function TaskCard({ task, index, onEdit, onDelete, onReorder, onReorderEnd, onMoveToColumn }: TaskCardProps) {
+export function TaskCard({ task, index, onEdit, onDelete, onReorder, onMoveToColumn }: TaskCardProps) {
   const ref = useRef<HTMLDivElement>(null)
 
   // Drag for moving between columns
@@ -45,7 +44,7 @@ export function TaskCard({ task, index, onEdit, onDelete, onReorder, onReorderEn
       isDraggingColumn: monitor.isDragging(),
     }),
     end: (item, monitor) => {
-      const dropResult = monitor.getDropResult<{ status: string }>()
+      const dropResult = monitor.getDropResult<{ status: TaskStatus }>()
       if (dropResult && dropResult.status !== task.status) {
         onMoveToColumn(task.id, dropResult.status)
       }
@@ -59,9 +58,7 @@ export function TaskCard({ task, index, onEdit, onDelete, onReorder, onReorderEn
     collect: (monitor) => ({
       isDraggingReorder: monitor.isDragging(),
     }),
-    // Save even when the card is released outside a column
-    end: () => onReorderEnd(task.status),
-  }), [index, task.id, task.status, onReorderEnd])
+  }), [index, task.id, task.status])
 
   const [{ isOver, canDrop }, drop] = useDrop(() => ({
     accept: "task-reorder",
@@ -94,7 +91,7 @@ export function TaskCard({ task, index, onEdit, onDelete, onReorder, onReorderEn
       if (dragIndex < hoverIndex && hoverClientY < hoverMiddleY) return
       if (dragIndex > hoverIndex && hoverClientY > hoverMiddleY) return
 
-      // Time to actually perform the action - ONLY LOCAL REORDER
+      // Time to actually perform the action
       onReorder(dragIndex, hoverIndex)
 
       // Note: we're mutating the monitor item here!
@@ -109,7 +106,7 @@ export function TaskCard({ task, index, onEdit, onDelete, onReorder, onReorderEn
   // Combine refs
   drop(ref)
 
-  const isOverdue = task.due_date && isBefore(parseISO(task.due_date), startOfDay(new Date()))
+  const isOverdue = task.status !== "done" && task.due_date && isBefore(parseISO(task.due_date), startOfDay(new Date()))
   const isDragging = isDraggingColumn || isDraggingReorder
 
   return (
@@ -147,6 +144,7 @@ export function TaskCard({ task, index, onEdit, onDelete, onReorder, onReorderEn
                   variant="ghost"
                   size="sm"
                   className="h-6 w-6 p-0 [@media(hover:hover)]:opacity-0 group-hover:!opacity-100 transition-opacity"
+                  aria-label={`Actions for ${task.title}`}
                   onClick={(e) => e.stopPropagation()}
                 >
                   <MoreHorizontal className="h-3 w-3" />

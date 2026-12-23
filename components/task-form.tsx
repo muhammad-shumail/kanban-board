@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import type { Task } from "@/lib/db"
+import { LIMITS, toDateKey, type Task, type TaskFields, type TaskPriority, type TaskStatus } from "@/lib/board"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -9,17 +9,17 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { useState, useEffect } from "react"
-import { RefreshCw, CheckCircle, Save, Plus } from "lucide-react"
+import { CheckCircle, Save, Plus } from "lucide-react"
 
 interface TaskFormProps {
   task?: Task | null
   isOpen: boolean
   onClose: () => void
-  onSubmit: (taskData: any) => void
-  submitting?: boolean
+  onSubmit: (fields: TaskFields) => void
+  defaultStatus: TaskStatus
 }
 
-export function TaskForm({ task, isOpen, onClose, onSubmit, submitting = false }: TaskFormProps) {
+export function TaskForm({ task, isOpen, onClose, onSubmit, defaultStatus }: TaskFormProps) {
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -31,35 +31,18 @@ export function TaskForm({ task, isOpen, onClose, onSubmit, submitting = false }
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({})
 
-  const resetForm = () => {
+  useEffect(() => {
+    if (!isOpen) return
     setFormData({
-      title: "",
-      description: "",
-      priority: "medium",
-      assignee: "",
-      due_date: "",
-      status: "todo",
+      title: task?.title ?? "",
+      description: task?.description ?? "",
+      priority: task?.priority ?? "medium",
+      assignee: task?.assignee ?? "",
+      due_date: task?.due_date ?? "",
+      status: task?.status ?? defaultStatus,
     })
     setFormErrors({})
-  }
-
-  useEffect(() => {
-    if (isOpen) {
-      if (task) {
-        setFormData({
-          title: task.title || "",
-          description: task.description || "",
-          priority: task.priority || "medium",
-          assignee: task.assignee || "",
-          due_date: task.due_date || "",
-          status: task.status || "todo",
-        })
-      } else {
-        resetForm()
-      }
-      setFormErrors({})
-    }
-  }, [task, isOpen])
+  }, [task, isOpen, defaultStatus])
 
   const validateForm = () => {
     const errors: Record<string, string> = {}
@@ -78,7 +61,6 @@ export function TaskForm({ task, isOpen, onClose, onSubmit, submitting = false }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (submitting) return
 
     if (!validateForm()) {
       return
@@ -88,25 +70,19 @@ export function TaskForm({ task, isOpen, onClose, onSubmit, submitting = false }
     const cleanData = {
       title: formData.title.trim(),
       description: formData.description.trim() || null,
-      priority: formData.priority,
+      priority: formData.priority as TaskPriority,
       assignee: formData.assignee.trim() || null,
       due_date: formData.due_date || null,
-      status: formData.status,
+      status: formData.status as TaskStatus,
     }
 
     onSubmit(cleanData)
   }
 
-  const handleClose = () => {
-    if (!submitting) {
-      onClose()
-    }
-  }
-
   const isEditing = !!task
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
+    <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
         <DialogHeader className="space-y-3">
           <DialogTitle className="text-xl font-semibold flex items-center gap-2">
@@ -136,10 +112,10 @@ export function TaskForm({ task, isOpen, onClose, onSubmit, submitting = false }
             </Label>
             <Input
               id="title"
+              maxLength={LIMITS.title}
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               required
-              disabled={submitting}
               placeholder="Enter a clear, descriptive title"
               className={`${formErrors.title ? "border-red-500 focus:border-red-500" : ""}`}
             />
@@ -152,10 +128,10 @@ export function TaskForm({ task, isOpen, onClose, onSubmit, submitting = false }
             </Label>
             <Textarea
               id="description"
+              maxLength={LIMITS.description}
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               rows={4}
-              disabled={submitting}
               placeholder="Add more details about this task (optional)"
               className="resize-none"
             />
@@ -169,8 +145,7 @@ export function TaskForm({ task, isOpen, onClose, onSubmit, submitting = false }
               <Select
                 value={formData.priority}
                 onValueChange={(value) => setFormData({ ...formData, priority: value })}
-                disabled={submitting}
-              >
+                >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -190,8 +165,7 @@ export function TaskForm({ task, isOpen, onClose, onSubmit, submitting = false }
               <Select
                 value={formData.status}
                 onValueChange={(value) => setFormData({ ...formData, status: value })}
-                disabled={submitting}
-              >
+                >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -210,10 +184,10 @@ export function TaskForm({ task, isOpen, onClose, onSubmit, submitting = false }
             </Label>
             <Input
               id="assignee"
+              maxLength={LIMITS.assignee}
               value={formData.assignee}
               onChange={(e) => setFormData({ ...formData, assignee: e.target.value })}
               placeholder="Who is responsible for this task?"
-              disabled={submitting}
             />
           </div>
 
@@ -226,8 +200,7 @@ export function TaskForm({ task, isOpen, onClose, onSubmit, submitting = false }
               type="date"
               value={formData.due_date}
               onChange={(e) => setFormData({ ...formData, due_date: e.target.value })}
-              disabled={submitting}
-              min={isEditing ? undefined : new Date().toISOString().split("T")[0]} // New tasks cannot start overdue
+              min={isEditing ? undefined : toDateKey()} // New tasks cannot start overdue
             />
           </div>
 
@@ -235,31 +208,21 @@ export function TaskForm({ task, isOpen, onClose, onSubmit, submitting = false }
             <Button
               type="button"
               variant="outline"
-              onClick={handleClose}
-              disabled={submitting}
+              onClick={onClose}
               className="flex-1 bg-transparent"
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={submitting || !formData.title.trim()} className="flex-1">
-              {submitting ? (
+            <Button type="submit" disabled={!formData.title.trim()} className="flex-1">
+              {isEditing ? (
                 <>
-                  <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
-                  {isEditing ? "Updating..." : "Creating..."}
+                  <Save className="h-4 w-4 mr-2" />
+                  Update Task
                 </>
               ) : (
                 <>
-                  {isEditing ? (
-                    <>
-                      <Save className="h-4 w-4 mr-2" />
-                      Update Task
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle className="h-4 w-4 mr-2" />
-                      Create Task
-                    </>
-                  )}
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Create Task
                 </>
               )}
             </Button>

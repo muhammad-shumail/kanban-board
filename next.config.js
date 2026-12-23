@@ -28,14 +28,9 @@ const nextConfig = {
     ]
   },
 
-  // Handle rewrites for API routes
-  async rewrites() {
-    return [
-      {
-        source: "/kanban-board/api/:path*",
-        destination: "/api/:path*",
-      },
-    ]
+  // The app lives under /kanban-board, so send the bare domain there
+  async redirects() {
+    return [{ source: "/", destination: "/kanban-board/", basePath: false, permanent: false }]
   },
 }
 

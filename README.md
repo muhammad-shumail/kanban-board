@@ -1,41 +1,29 @@
 # Kanban Board
 
-A drag-and-drop task board built with Next.js, TypeScript and Postgres.
+A drag-and-drop task board built with Next.js and TypeScript. Tasks are saved in your browser, so there is nothing to set up.
 
 ## Features
 
 - Three columns: To Do, In Progress, Done
-- Drag cards between columns, or reorder them within a column (mouse; on touch screens change the column from the edit form)
+- Drag cards between columns, or reorder them within a column (mouse; on touch screens change the column from the edit menu)
 - Create, edit and delete tasks with priority, assignee and due date
-- REST API with input validation
-- Database health check endpoint
+- Saved in `localStorage`, and kept in step between open tabs
+- Starts with sample tasks on the first visit; a board you empty stays empty
 
 ## Stack
 
-Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS · shadcn/ui · react-dnd · Neon serverless Postgres
+Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS · shadcn/ui · react-dnd
 
 ## Run locally
 
-You need Node.js 18.18+, pnpm and a [Neon](https://neon.tech) Postgres database.
+You need Node.js 18.18+ and pnpm.
 
-1. Install dependencies: `pnpm install`
-2. Create `.env.local` with `DATABASE_URL=<your Neon connection string>`
-3. In the Neon SQL editor, run `scripts/001-create-tasks-table.sql`, then `scripts/002-seed-sample-data.sql` (optional sample tasks)
-4. Start the app: `pnpm dev`
-5. Open http://localhost:3000/kanban-board (the app is served under `/kanban-board`)
+```bash
+pnpm install
+pnpm dev
+```
 
-## API
-
-All paths are under `/kanban-board/api`.
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET, POST | `/tasks` | List or create tasks |
-| PUT, DELETE | `/tasks/:id` | Update or delete a task |
-| PUT | `/tasks/reorder` | Save the order within a column |
-| GET | `/health` | Check the database connection |
-
-This is a demo: the API has no authentication.
+Open http://localhost:3000/kanban-board (the app is served under `/kanban-board`).
 
 ## Checks
 
@@ -44,3 +32,7 @@ pnpm test
 pnpm lint
 pnpm build
 ```
+
+## Limits
+
+Your board stays in one browser: it does not sync between devices, and clearing site data removes it. An earlier version stored tasks in Postgres; it is in the Git history.

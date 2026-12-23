@@ -1,24 +1,23 @@
 "use client"
 
-import type { Task } from "@/lib/db"
+import type { Task, TaskStatus } from "@/lib/board"
 import { TaskCard } from "./task-card"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { useDrop } from "react-dnd"
-import { Plus, ArrowUpDown } from "lucide-react"
+import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useCallback } from "react"
 
 interface KanbanColumnProps {
   title: string
-  status: "todo" | "in-progress" | "done"
+  status: TaskStatus
   tasks: Task[]
-  onTaskMove: (taskId: number, newStatus: string) => void
-  onTaskReorder: (status: string, dragIndex: number, hoverIndex: number) => void
-  onTaskReorderEnd: (status: string) => void
+  onTaskMove: (taskId: number, newStatus: TaskStatus) => void
+  onTaskReorder: (status: TaskStatus, dragIndex: number, hoverIndex: number) => void
   onEdit: (task: Task) => void
   onDelete: (id: number) => void
-  onAddTask: (status: string) => void
+  onAddTask: (status: TaskStatus) => void
 }
 
 const statusColors = {
@@ -39,7 +38,6 @@ export function KanbanColumn({
   tasks,
   onTaskMove,
   onTaskReorder,
-  onTaskReorderEnd,
   onEdit,
   onDelete,
   onAddTask,
@@ -52,17 +50,6 @@ export function KanbanColumn({
       isOverColumn: monitor.isOver(),
     }),
   }), [status])
-
-  // Drop zone for reordering - triggers API call when drop ends
-  const [, dropReorder] = useDrop(() => ({
-    accept: "task-reorder",
-    drop: (item: { status: string }) => {
-      // Only call API when drop ends and it's within the same column
-      if (item.status === status) {
-        onTaskReorderEnd(status)
-      }
-    },
-  }), [status, onTaskReorderEnd])
 
   // Handle reordering within the same column (LOCAL ONLY)
   const handleReorder = useCallback(
@@ -99,22 +86,11 @@ export function KanbanColumn({
               <Plus className="h-4 w-4 mr-2" />
               Add task
             </Button>
-            {tasks.length > 1 && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-muted-foreground hover:text-foreground px-2"
-                title="Drag tasks to reorder"
-              >
-                <ArrowUpDown className="h-4 w-4" />
-              </Button>
-            )}
           </div>
         </CardHeader>
         <CardContent
           ref={(node) => {
             dropColumn(node)
-            dropReorder(node)
           }}
           className={`space-y-3 min-h-[300px] transition-all duration-200 ${
             isOverColumn ? "bg-blue-50 border-2 border-dashed border-blue-300 rounded-lg" : ""
@@ -128,7 +104,6 @@ export function KanbanColumn({
               onEdit={onEdit}
               onDelete={onDelete}
               onReorder={handleReorder}
-              onReorderEnd={onTaskReorderEnd}
               onMoveToColumn={onTaskMove}
             />
           ))}
