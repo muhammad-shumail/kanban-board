@@ -9,15 +9,15 @@ const nextConfig = {
   // Enable standalone output for better deployment
   output: "standalone",
 
-  // Configure headers for reverse proxy
   async headers() {
     return [
       {
         source: "/(.*)",
         headers: [
+          // The portfolio shows this demo in a frame, so allow it and nobody else
           {
-            key: "X-Frame-Options",
-            value: "SAMEORIGIN",
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'self' https://shumail.vercel.app https://staging-shumail.vercel.app",
           },
           {
             key: "X-Content-Type-Options",
