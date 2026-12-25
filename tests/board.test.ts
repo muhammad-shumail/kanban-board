@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { addTask, deleteTask, parseTasks, reorderColumn, sampleTasks, toDateKey, updateTask } from "../lib/board"
+import { addTask, deleteTask, parseTasks, reorderColumn, sampleTasks, saveTask, toDateKey, updateTask } from "../lib/board"
 
 const titles = (tasks: { title: string; status: string }[], status: string) =>
   tasks.filter((t) => t.status === status).map((t) => t.title[0])
@@ -16,6 +16,27 @@ test("damaged storage does not break the board", () => {
   assert.equal(parseTasks('{"a":1}').length, 7)
   const [good] = sampleTasks()
   assert.deepEqual(parseTasks(JSON.stringify([good, null, { id: 2 }, { ...good, status: "later" }])), [good])
+})
+
+test("a bad date is cleared without losing the task", () => {
+  const [good] = sampleTasks()
+  for (const due_date of ["2026-13-45", "2026-02-30", "20270-01-05", 5]) {
+    assert.deepEqual(parseTasks(JSON.stringify([{ ...good, due_date }])), [{ ...good, due_date: null }])
+  }
+  const leapDay = { ...good, due_date: "2028-02-29" }
+  assert.deepEqual(parseTasks(JSON.stringify([leapDay])), [leapDay])
+})
+
+test("repeated ids are made unique", () => {
+  const [a, b] = sampleTasks()
+  const ids = parseTasks(JSON.stringify([a, { ...a, title: "Twin" }, b])).map((t) => t.id)
+  assert.deepEqual(ids, [1, 3, 2])
+})
+
+test("saving a task that another tab deleted adds it back", () => {
+  const tasks = saveTask(deleteTask(sampleTasks(), 1), 1, { ...fields, title: "Kept" })
+  assert.equal(tasks.length, 7)
+  assert.equal(tasks.at(-1)?.title, "Kept")
 })
 
 test("saved tasks read back unchanged", () => {

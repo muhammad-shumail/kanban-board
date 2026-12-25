@@ -20,6 +20,7 @@ export interface Task extends TaskFields {
 }
 
 export const LIMITS = { title: 255, description: 5000, assignee: 100 }
+export const MAX_DATE = "9999-12-31" // a longer year would not match "YYYY-MM-DD"
 export const STORAGE_KEY = "kanban-board:v1"
 
 const pad = (n: number) => String(n).padStart(2, "0")
@@ -52,6 +53,12 @@ export function sampleTasks(now: Date = new Date()): Task[] {
 const text = (value: unknown, max: number): value is string | null =>
   value === null || (typeof value === "string" && value.length <= max)
 
+/** True for a real day such as "2026-12-25", false for "2026-13-45" or "2026-02-30". */
+function isCalendarDay(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  return new Date(`${value}T00:00:00`).getDate() === Number(value.slice(8))
+}
+
 function isTask(value: unknown): value is Task {
   const t = value as Task
   return (
@@ -62,10 +69,20 @@ function isTask(value: unknown): value is Task {
     t.title.length <= LIMITS.title &&
     text(t.description, LIMITS.description) &&
     text(t.assignee, LIMITS.assignee) &&
-    (t.due_date === null || /^\d{4}-\d{2}-\d{2}$/.test(t.due_date)) &&
     TASK_STATUSES.includes(t.status) &&
     TASK_PRIORITIES.includes(t.priority)
   )
+}
+
+/** A bad date costs a task its date, not its place on the board, and every id is made unique. */
+function repair(tasks: Task[]): Task[] {
+  const used = new Set<number>()
+  let nextId = tasks.reduce((max, task) => Math.max(max, task.id), 0) + 1
+  return tasks.map((task) => {
+    const id = used.has(task.id) ? nextId++ : task.id
+    used.add(id)
+    return { ...task, id, due_date: isCalendarDay(task.due_date) ? task.due_date : null }
+  })
 }
 
 /** Stored text back into tasks. Missing or damaged data starts the demo afresh; an empty board stays empty. */
@@ -73,7 +90,7 @@ export function parseTasks(stored: string | null): Task[] {
   if (stored === null) return sampleTasks()
   try {
     const value: unknown = JSON.parse(stored)
-    return Array.isArray(value) ? value.filter(isTask) : sampleTasks()
+    return Array.isArray(value) ? repair(value.filter(isTask)) : sampleTasks()
   } catch {
     return sampleTasks()
   }
@@ -92,6 +109,10 @@ export function updateTask(tasks: Task[], id: number, changes: Partial<TaskField
   if (next.status === current.status) return tasks.map((task) => (task.id === id ? next : task))
   return [...tasks.filter((task) => task.id !== id), next]
 }
+
+/** Saves an edited task, adding it back if another tab deleted it meanwhile. */
+export const saveTask = (tasks: Task[], id: number, fields: TaskFields): Task[] =>
+  tasks.some((task) => task.id === id) ? updateTask(tasks, id, fields) : addTask(tasks, fields)
 
 export const deleteTask = (tasks: Task[], id: number): Task[] => tasks.filter((task) => task.id !== id)
 

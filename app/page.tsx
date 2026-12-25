@@ -47,7 +47,7 @@ export default function KanbanBoard() {
   }
 
   const handleTaskSubmit = (fields: TaskFields) => {
-    change((all) => (editingTask ? board.updateTask(all, editingTask.id, fields) : board.addTask(all, fields)))
+    change((all) => (editingTask ? board.saveTask(all, editingTask.id, fields) : board.addTask(all, fields)))
     handleCloseForm()
   }
 

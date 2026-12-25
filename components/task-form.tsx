@@ -1,13 +1,13 @@
 "use client"
 
 import type React from "react"
-import { LIMITS, toDateKey, type Task, type TaskFields, type TaskPriority, type TaskStatus } from "@/lib/board"
+import { LIMITS, MAX_DATE, toDateKey, type Task, type TaskFields, type TaskPriority, type TaskStatus } from "@/lib/board"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { useState, useEffect } from "react"
 import { CheckCircle, Save, Plus } from "lucide-react"
 
@@ -98,10 +98,12 @@ export function TaskForm({ task, isOpen, onClose, onSubmit, defaultStatus }: Tas
               </>
             )}
           </DialogTitle>
-          {isEditing && (
-            <p className="text-sm text-muted-foreground">
+          {isEditing ? (
+            <DialogDescription className="min-w-0 break-words">
               Editing: <span className="font-medium">{task?.title}</span>
-            </p>
+            </DialogDescription>
+          ) : (
+            <DialogDescription className="sr-only">Only the title is required.</DialogDescription>
           )}
         </DialogHeader>
 
@@ -146,7 +148,7 @@ export function TaskForm({ task, isOpen, onClose, onSubmit, defaultStatus }: Tas
                 value={formData.priority}
                 onValueChange={(value) => setFormData({ ...formData, priority: value })}
                 >
-                <SelectTrigger>
+                <SelectTrigger id="priority">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -166,7 +168,7 @@ export function TaskForm({ task, isOpen, onClose, onSubmit, defaultStatus }: Tas
                 value={formData.status}
                 onValueChange={(value) => setFormData({ ...formData, status: value })}
                 >
-                <SelectTrigger>
+                <SelectTrigger id="status">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -201,6 +203,7 @@ export function TaskForm({ task, isOpen, onClose, onSubmit, defaultStatus }: Tas
               value={formData.due_date}
               onChange={(e) => setFormData({ ...formData, due_date: e.target.value })}
               min={isEditing ? undefined : toDateKey()} // New tasks cannot start overdue
+              max={MAX_DATE}
             />
           </div>
 

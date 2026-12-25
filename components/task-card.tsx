@@ -137,13 +137,13 @@ export function TaskCard({ task, index, onEdit, onDelete, onReorder, onMoveToCol
         }} className="w-full">
         <CardHeader className="pb-2 pl-8">
           <div className="flex items-start justify-between">
-            <h3 className="font-semibold text-sm leading-tight flex-1 pr-2">{task.title}</h3>
+            <h3 className="font-semibold text-sm leading-tight flex-1 min-w-0 break-words pr-2">{task.title}</h3>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-6 w-6 p-0 [@media(hover:hover)]:opacity-0 group-hover:!opacity-100 transition-opacity"
+                  className="h-6 w-6 p-0 [@media(hover:hover)]:opacity-0 group-hover:!opacity-100 focus-visible:!opacity-100 data-[state=open]:!opacity-100 transition-opacity"
                   aria-label={`Actions for ${task.title}`}
                   onClick={(e) => e.stopPropagation()}
                 >
@@ -164,7 +164,7 @@ export function TaskCard({ task, index, onEdit, onDelete, onReorder, onMoveToCol
           </div>
         </CardHeader>
         <CardContent className="pt-0 pl-8">
-          {task.description && <p className="text-xs text-muted-foreground mb-3 line-clamp-2">{task.description}</p>}
+          {task.description && <p className="text-xs text-muted-foreground mb-3 line-clamp-2 break-words">{task.description}</p>}
 
           <div className="flex flex-wrap gap-2 mb-3">
             <Badge variant="outline" className={`text-xs ${priorityColors[task.priority]}`}>
